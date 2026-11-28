@@ -1,5 +1,7 @@
 import Usuario from '../models/user.model.js';
 import jwt from 'jsonwebtoken';
+import ENVIROMENT from '../config/enviroment.js';
+import { responderConError } from '../middlewares/errorHandler.js';
 
 // Iniciar Sesión (POST)
 export const login = async (req, res) => {
@@ -18,11 +20,10 @@ export const login = async (req, res) => {
             return res.status(401).json({ mensaje: 'Credenciales inválidas (Contraseña incorrecta)' });
         }
 
-        // 3. Generar el Token JWT
-        // Guardamos el ID del usuario dentro del token y expira en 2 horas
+        // 3. Generar el Token JWT (misma expiración de 2 horas)
         const token = jwt.sign(
-            { id: user._id }, 
-            process.env.JWT_SECRET, 
+            { id: user._id },
+            ENVIROMENT.JWT_SECRET,
             { expiresIn: '2h' }
         );
 
@@ -34,20 +35,6 @@ export const login = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({ mensaje: 'Error en el servidor', error: error.message });
-    }
-};
-
-// NOTA PRO: Ruta auxiliar opcional para crear el primer administrador en tu base de datos
-export const registrarAdminInicial = async (req, res) => {
-    try {
-        const existe = await Usuario.findOne({ usuario: req.body.usuario });
-        if (existe) return res.status(400).json({ mensaje: 'El usuario ya existe' });
-
-        const nuevoAdmin = new Usuario(req.body);
-        await nuevoAdmin.save();
-        res.status(201).json({ mensaje: 'Administrador creado con éxito' });
-    } catch (error) {
-        res.status(500).json({ mensaje: 'Error al registrar', error: error.message });
+        responderConError(res, error, { mensaje: 'Error en el servidor' })
     }
 };
