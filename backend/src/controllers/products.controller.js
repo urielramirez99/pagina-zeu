@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import Producto from '../models/products.model.js';
+import { responderConError } from '../middlewares/errorHandler.js';
 
 // 1. CREAR un nuevo perfume (POST)
 export const crearProducto = async (req, res) => {
@@ -8,17 +9,22 @@ export const crearProducto = async (req, res) => {
         const productoGuardado = await nuevoProducto.save();
         res.status(201).json(productoGuardado);
     } catch (error) {
-        res.status(400).json({ mensaje: 'Error al crear el producto', error: error.message });
+        responderConError(res, error, {
+            status: 400,
+            mensaje: 'Error al crear el producto'
+        })
     }
 };
 
 // 2. OBTENER todos los perfumes (GET)
 export const obtenerProductos = async (req, res) => {
     try {
-        const productos = await Producto.find().sort({ createdAt: -1 }); // Los más nuevos primero
+        const productos = await Producto.find().sort({ createdAt: -1 });
         res.status(200).json(productos);
     } catch (error) {
-        res.status(500).json({ mensaje: 'Error al obtener los productos', error: error.message });
+        responderConError(res, error, {
+            mensaje: 'Error al obtener los productos'
+        })
     }
 };
 
@@ -33,7 +39,9 @@ export const obtenerProductoPorId = async (req, res) => {
 
         res.status(200).json(producto);
     } catch (error) {
-        res.status(500).json({ mensaje: 'Error al buscar la fragancia', error: error.message });
+        responderConError(res, error, {
+            mensaje: 'Error al buscar la fragancia'
+        })
     }
 };
 
@@ -45,28 +53,26 @@ export const obtenerProductosSimilares = async (req, res) => {
     }
 
     try {
-        // 1. Obtener el producto base para conocer su marca y/o familia olfativa
         const productoBase = await Producto.findById(id);
 
         if (!productoBase) {
             return res.status(404).json({ mensaje: 'Producto no encontrado' });
         }
 
-        // 2. Buscar otros productos que compartan marca o familia, excluyendo el actual
         const similares = await Producto.find({
-            _id: { $ne: id }, // Excluir el producto actual
+            _id: { $ne: id },
             $or: [
                 { marca: productoBase.marca },
                 { familiaOlfativa: productoBase.familiaOlfativa }
             ]
         })
-        .limit(2); // Limitar la respuesta a 2 perfumes
+        .limit(2);
+
         res.status(200).json(similares);
     } catch (error) {
-        res.status(500).json({ 
-            mensaje: 'Error al obtener productos similares', 
-            error: error.message 
-        });
+        responderConError(res, error, {
+            mensaje: 'Error al obtener productos similares'
+        })
     }
 };
 
@@ -75,9 +81,9 @@ export const actualizarProducto = async (req, res) => {
     const { id } = req.params;
     try {
         const productoActualizado = await Producto.findByIdAndUpdate(
-            id, 
-            req.body, 
-            { new: true, runValidators: true } // new: true devuelve el objeto ya modificado
+            id,
+            req.body,
+            { new: true, runValidators: true }
         );
 
         if (!productoActualizado) {
@@ -86,7 +92,10 @@ export const actualizarProducto = async (req, res) => {
 
         res.status(200).json(productoActualizado);
     } catch (error) {
-        res.status(400).json({ mensaje: 'Error al actualizar el producto', error: error.message });
+        responderConError(res, error, {
+            status: 400,
+            mensaje: 'Error al actualizar el producto'
+        })
     }
 };
 
@@ -102,6 +111,8 @@ export const eliminarProducto = async (req, res) => {
 
         res.status(200).json({ mensaje: 'Producto eliminado correctamente' });
     } catch (error) {
-        res.status(500).json({ mensaje: 'Error al eliminar el producto', error: error.message });
+        responderConError(res, error, {
+            mensaje: 'Error al eliminar el producto'
+        })
     }
 };
