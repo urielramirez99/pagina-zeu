@@ -1,6 +1,6 @@
-import React from 'react'
-import "../styles/inicio.css"
+import "../styles/footer.css"
 import { CONFIG } from '../config/config.js';
+import { ZeusLogo } from '../components/ZeusLogo.jsx';
 import { Link } from 'react-router-dom';
 
 const Footer = () => {
@@ -11,7 +11,10 @@ const Footer = () => {
     <footer className="footer">
         <div className="footer-content">
           <div className="footer-brand">
-            <h2>Zeus Import</h2>
+            <div className="footer-brand-heading">
+              <ZeusLogo width={30} height={30} color="#C5A46D" />
+              <h2>Zeus Import</h2>
+            </div>
             <p>
               Perfumes importados originales, seleccionados para quienes buscan
               calidad, presencia y estilo.

@@ -39,8 +39,9 @@ const ProductosSimilares = ({ productoActualId }) => {
       <h2 className="similar-title">También te podría gustar:</h2>
       <div className="similar-grid">
         {similares.map((item) => (
-          <div
+          <button
             key={item._id}
+            type="button"
             className="similar-card"
             onClick={() => navigate(`/producto/${item._id}`)}
           >
@@ -54,7 +55,7 @@ const ProductosSimilares = ({ productoActualId }) => {
                 ${item.precio?.toLocaleString('es-AR')}
               </p>
             </div>
-          </div>
+          </button>
         ))}
       </div>
     </section>

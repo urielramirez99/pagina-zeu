@@ -1,0 +1,70 @@
+/* Zeu Import — Identidad visual (Etapa 0).
+   Este archivo SOLO declara variables CSS. No aplica estilos a elementos,
+   por lo que no modifica el aspecto de las pantallas existentes. */
+
+:root {
+  /* Paleta base */
+  --color-taupe: #8A8178;
+  --color-grafito: #393633;
+  --color-dorado: #C5A46D;
+  --color-marfil: #E9E4DC;
+  --color-carbon: #242321;
+  --color-blanco: #FFFFFF;
+
+  /* Canales RGB para variantes con transparencia */
+  --rgb-taupe: 138 129 120;
+  --rgb-grafito: 57 54 51;
+  --rgb-dorado: 197 164 109;
+  --rgb-marfil: 233 228 220;
+  --rgb-carbon: 36 35 33;
+
+  /* Fondos y superficies */
+  --bg-page: var(--color-marfil);
+  --bg-surface: var(--color-blanco);
+  --bg-surface-soft: var(--color-marfil);
+  --bg-inverse: var(--color-carbon);
+  --bg-overlay: rgb(var(--rgb-carbon) / 0.55);
+
+  /* Textos */
+  --text-primary: var(--color-carbon);
+  --text-secondary: var(--color-grafito);
+  --text-muted: var(--color-taupe);
+  --text-accent: var(--color-dorado);
+  --text-on-dark: var(--color-marfil);
+
+  /* Bordes */
+  --border-subtle: rgb(var(--rgb-grafito) / 0.12);
+  --border-medium: rgb(var(--rgb-grafito) / 0.22);
+  --border-accent: var(--color-dorado);
+
+  /* Tipografía */
+  --font-title: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-ui: var(--font-body);
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: clamp(2rem, 4vw, 3rem);
+  --fs-hero: clamp(2.5rem, 6vw, 5rem);
+
+  /* Radios de borde */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  /* Sombras suaves */
+  --shadow-sm: 0 2px 8px rgb(var(--rgb-carbon) / 0.06);
+  --shadow-md: 0 8px 24px rgb(var(--rgb-carbon) / 0.10);
+  --shadow-lg: 0 18px 40px rgb(var(--rgb-carbon) / 0.14);
+  --shadow-focus: 0 0 0 3px rgb(var(--rgb-dorado) / 0.35);
+
+  /* Transiciones discretas */
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+  --transition-slow: 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}

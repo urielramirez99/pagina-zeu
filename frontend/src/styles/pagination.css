@@ -1,79 +1,117 @@
-/* Contenedor principal con más espacio y presencia */
+/* Zeu Import — Paginación (Etapa 3). */
+
 .pagination {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 12px; /* Mayor separación entre botones */
-  margin: 50px 0 30px 0;
+  gap: clamp(6px, 1.4vw, 12px);
+  margin: clamp(32px, 5vw, 56px) 0 clamp(24px, 4vw, 40px);
   width: 100%;
 }
 
-/* Botones más grandes, redondeados y estilizados */
 .pagination button,
 .pagination a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 48px;  /* Aumentado de 40px a 48px */
-  height: 48px;      /* Aumentado de 40px a 48px */
+  box-sizing: border-box;
+  min-width: 46px;
+  height: 46px;
   padding: 0 12px;
-  border-radius: 12px; /* Esquinas más suavizadas */
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  color: #1e293b;
-  font-size: 1.05rem; /* Texto un poco más grande */
+  border: 1px solid rgb(var(--rgb-dorado) / 0.32);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--fs-base);
   font-weight: 600;
+  line-height: 1;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
-  outline: none;
+  box-shadow: var(--shadow-sm);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-/* Efecto hover elegante al pasar el cursor */
 .pagination button:hover:not(:disabled),
 .pagination a:hover:not([style*="pointer-events: none"]) {
-  border-color: #0f172a;
-  background-color: #f8fafc;
-  color: #0f172a;
-  transform: translateY(-2px); /* Eleva levemente el botón */
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
+  border-color: var(--color-dorado);
+  background-color: var(--color-marfil);
+  color: var(--color-carbon);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
-/* Botón activo (página seleccionada) */
+/* Página activa destacada en dorado */
 .pagination button.is-active,
 .pagination a.is-active {
-  background-color: #0f172a; /* Azul oscuro elegante/negro del navbar */
-  border-color: #0f172a;
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25); /* Sombra acentuada */
+  border-color: var(--color-dorado);
+  background-color: var(--color-dorado);
+  color: var(--color-carbon);
+  box-shadow: 0 6px 16px rgb(var(--rgb-carbon) / 0.28);
   transform: translateY(-1px);
 }
 
-/* Transición suave para las flechas SVG */
+.pagination button.is-active:hover,
+.pagination a.is-active:hover {
+  background-color: var(--color-dorado);
+  color: var(--color-carbon);
+}
+
+.pagination button:focus-visible,
+.pagination a:focus-visible {
+  outline: 2px solid var(--color-dorado);
+  outline-offset: 3px;
+  box-shadow: var(--shadow-focus);
+}
+
+/* Flechas */
 .pagination button svg,
 .pagination a svg {
   stroke: currentColor;
-  transition: transform 0.2s ease;
+  transition: transform var(--transition-fast);
 }
 
-/* Leve movimiento en la flecha izquierda al hacer hover */
-.pagination button:first-child:hover:not(:disabled) svg {
+.pagination .pagination-prev:hover:not(:disabled) svg {
   transform: translateX(-2px);
 }
 
-/* Leve movimiento en la flecha derecha al hacer hover */
-.pagination button:last-child:hover:not(:disabled) svg {
+.pagination .pagination-next:hover:not(:disabled) svg {
   transform: translateX(2px);
 }
 
-/* Estado deshabilitado (flechas apagadas) */
+/* Estado deshabilitado */
 .pagination button:disabled,
 .pagination a[style*="pointer-events: none"] {
-  opacity: 0.35;
-  cursor: not-allowed;
-  border-color: #e2e8f0;
-  background-color: #f1f5f9;
-  color: #94a3b8;
+  border-color: var(--border-subtle);
+  background-color: rgb(var(--rgb-carbon) / 0.08);
+  color: var(--text-muted);
   box-shadow: none;
   transform: none;
+}
+
+@media (max-width: 768px) {
+  .pagination {
+    gap: 8px;
+  }
+
+  .pagination button,
+  .pagination a {
+    min-width: 42px;
+    height: 42px;
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .pagination {
+    gap: 6px;
+  }
+
+  .pagination button,
+  .pagination a {
+    min-width: 38px;
+    height: 40px;
+    padding: 0 8px;
+    font-size: var(--fs-sm);
+  }
 }

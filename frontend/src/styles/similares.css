@@ -1,74 +1,189 @@
+/* Zeu Import — Productos similares (Etapa 4.3).
+   El fondo se hereda del detalle para conservar el fondo unificado aprobado. */
+
 .similar-products-section {
-  margin-top: 40px;
-  padding-top: 24px;
-  border-top: 1px solid #334155;
+  margin-top: clamp(32px, 5vw, 56px);
+  padding-top: clamp(24px, 4vw, 36px);
+  border-top: 1px solid rgb(var(--rgb-dorado) / 0.22);
 }
 
 .similar-title {
-  color: #f8fafc;
-  font-size: 1.4rem;
-  margin-bottom: 20px;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 clamp(20px, 3vw, 28px);
+  color: var(--text-on-dark);
+  font-family: var(--font-title);
+  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.similar-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(var(--rgb-dorado) / 0.5), transparent);
 }
 
 .similar-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  align-items: stretch;
+  gap: clamp(14px, 2.4vw, 24px);
 }
 
 .similar-card {
-  background-color: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 12px;
-  padding: 16px;
-  cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: clamp(14px, 2vw, 20px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .similar-card:hover {
-  transform: translateY(-4px);
-  border-color: #2563eb;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  transform: translateY(-3px);
+  border-color: rgb(var(--rgb-dorado) / 0.55);
+  box-shadow: var(--shadow-md);
+}
+
+.similar-card:focus-visible {
+  outline: 2px solid var(--color-dorado);
+  outline-offset: 3px;
+  border-color: var(--color-dorado);
+  box-shadow: var(--shadow-focus);
 }
 
 .similar-img-wrapper {
-  background-color: #ffffff;
-  border-radius: 8px;
-  padding: 12px;
+  box-sizing: border-box;
   display: flex;
-  justify-content: center;
   align-items: center;
-  height: 180px;
-  margin-bottom: 12px;
+  justify-content: center;
+  width: 100%;
+  height: clamp(150px, 18vw, 190px);
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--color-blanco), var(--bg-surface-soft));
 }
 
 .similar-img {
-  max-height: 100%;
+  display: block;
+  width: auto;
+  height: auto;
   max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
 }
 
+.similar-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .similar-brand {
-  color: #94a3b8;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 1px;
+  color: var(--color-taupe);
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
   font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .similar-name {
-  color: #f8fafc;
-  font-size: 0.95rem;
-  margin: 6px 0 10px 0;
+  margin: 8px 0 12px;
+  color: var(--color-carbon);
+  font-family: var(--font-title);
+  font-size: var(--fs-lg);
+  font-weight: 600;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .similar-price {
-  color: #22c55e;
-  font-size: 1.1rem;
-  font-weight: 700;
-  margin-top: auto;
+  margin: auto 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--color-grafito);
+  font-family: var(--font-title);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@media (max-width: 900px) {
+  .similar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .similar-img-wrapper {
+    height: 160px;
+  }
+}
+
+@media (max-width: 768px) {
+  .similar-products-section {
+    margin-top: 32px;
+    padding-top: 24px;
+  }
+
+  .similar-title {
+    font-size: 1.5rem;
+  }
+
+  .similar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .similar-card {
+    padding: 14px;
+  }
+
+  .similar-img-wrapper {
+    height: 140px;
+    margin-bottom: 12px;
+    padding: 10px;
+  }
+
+  .similar-name {
+    font-size: 1rem;
+  }
+
+  .similar-price {
+    font-size: 1.15rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .similar-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .similar-card {
+    padding: 16px;
+  }
+
+  .similar-img-wrapper {
+    height: 180px;
+  }
 }

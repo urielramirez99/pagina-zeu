@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCart } from '../context/CartContext.jsx';
+import { useCart } from '../context/useCart.js';
+import { obtenerStock } from '../context/cart-context.js';
 import { CONFIG } from '../config/config.js';
 import { toast } from 'react-toastify';
 import '../styles/catalogo.css';
@@ -29,6 +30,11 @@ const Catalogo = () => {
   const handlePageChange = (page) => {
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' }); // Opcional: sube al inicio al cambiar de página
+  };
+
+  const handleBusquedaChange = (event) => {
+    setBusqueda(event.target.value);
+    setCurrentPage(1);
   };
 
   useEffect(() => {
@@ -69,14 +75,31 @@ const Catalogo = () => {
     return productosFiltrados.slice(inicio, inicio + ITEMS_POR_PAGINA);
   }, [productosFiltrados, currentPage]);
 
-  // 4. Volver a la página 1 al buscar algo nuevo
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [busqueda]);
-
   const agregarProducto = (perfume) => {
-    agregarAlCarrito(perfume);
+    const resultado = agregarAlCarrito(perfume);
+
+    if (!resultado.ok) {
+      toast.warn(resultado.mensaje);
+      return;
+    }
+
     toast.success(`${perfume.nombre} agregado al carrito`);
+  };
+
+  const manejarAumentar = (perfume) => {
+    const resultado = aumentarCantidad(perfume._id);
+
+    if (!resultado.ok) {
+      toast.warn(resultado.mensaje);
+    }
+  };
+
+  const manejarDisminuir = (perfume) => {
+    const resultado = disminuirCantidad(perfume._id);
+
+    if (!resultado.ok) {
+      toast.warn(resultado.mensaje);
+    }
   };
 
   if (cargando) {
@@ -98,14 +121,24 @@ const Catalogo = () => {
 
   return (
     <div className="catalogo-container">
-      <h2 className="catalogo-title">Nuestro Catálogo</h2>
+      <header className="catalogo-header">
+        <span className="catalogo-eyebrow">Zeu Import</span>
+        <h2 className="catalogo-title">Nuestro Catálogo</h2>
+        <p className="catalogo-subtitle">Perfumes importados originales.</p>
+      </header>
 
       <div className="search-wrapper">
+        <span className="search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4-4" />
+          </svg>
+        </span>
         <input
           type="text"
-          placeholder="🔍 Buscar por nombre o marca..."
+          placeholder="Buscar por nombre o marca..."
           value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
+          onChange={handleBusquedaChange}
           className="search-input"
         />
       </div>
@@ -120,8 +153,9 @@ const Catalogo = () => {
             const productoEnCarrito = cart.find(
               (item) => item._id === perfume._id
             );
-            const estaAgotado = perfume.stock <= 0;
-            const alcanzoLimiteStock = productoEnCarrito && productoEnCarrito.cantidad >= perfume.stock;
+            const stock = obtenerStock(perfume);
+            const estaAgotado = stock <= 0;
+            const alcanzoLimiteStock = productoEnCarrito && productoEnCarrito.cantidad >= stock;
 
             return (
               <div 
@@ -153,7 +187,7 @@ const Catalogo = () => {
                     </span>
 
                     <span className={`stock-status ${estaAgotado ? 'stock-out' : 'stock-in'}`}>
-                      {estaAgotado ? 'Sin Stock' : `${perfume.stock} disp.`}
+                      {estaAgotado ? 'Sin Stock' : `${stock} disp.`}
                     </span>
                   </div>
 
@@ -163,7 +197,7 @@ const Catalogo = () => {
                       onClick={(e)=> e.stopPropagation()}
                     >
                       <button
-                        onClick={() => disminuirCantidad(perfume._id)}
+                        onClick={() => manejarDisminuir(perfume)}
                         className="btn-qty"
                       >
                         -
@@ -174,7 +208,7 @@ const Catalogo = () => {
                       </span>
 
                       <button
-                        onClick={() => aumentarCantidad(perfume._id)}
+                        onClick={() => manejarAumentar(perfume)}
                         disabled={alcanzoLimiteStock}
                         className="btn-qty"
                       >
