@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useCart } from '../context/CartContext.jsx';
+import { useCart } from '../context/useCart.js';
+import { obtenerStock } from '../context/cart-context.js';
 import { CONFIG } from '../config/config.js';
 import { toast } from 'react-toastify';
 import Footer from '../components/Footer.jsx';
@@ -42,31 +43,58 @@ const ProductDetailScreen = () => {
 
   if (cargando) {
     return (
-      <div className="catalogo-state-container">
-        <div className="spinner"></div>
-        <p>Cargando información del perfume...</p>
+      <div className="detail-state-page">
+        <div className="detail-state-panel">
+          <div className="detail-spinner"></div>
+          <p>Cargando información del perfume...</p>
+        </div>
       </div>
     );
   }
 
   if (error || !perfume) {
     return (
-      <div className="catalogo-state-container">
-        <p className="error-message">{error || 'Producto no encontrado'}</p>
-        <button onClick={() => navigate('/catalogo')} className="btn-back">
-          ← Volver al catálogo
-        </button>
+      <div className="detail-state-page">
+        <div className="detail-state-panel">
+          <p className="detail-error-message">{error || 'Producto no encontrado'}</p>
+          <button onClick={() => navigate('/catalogo')} className="btn-back">
+            ← Volver al catálogo
+          </button>
+        </div>
       </div>
     );
   }
 
   const productoEnCarrito = cart.find((item) => item._id === perfume._id);
-  const estaAgotado = perfume.stock <= 0;
-  const alcanzoLimiteStock = productoEnCarrito && productoEnCarrito.cantidad >= perfume.stock;
+  const stock = obtenerStock(perfume);
+  const estaAgotado = stock <= 0;
+  const alcanzoLimiteStock = productoEnCarrito && productoEnCarrito.cantidad >= stock;
 
   const handleAgregar = () => {
-    agregarAlCarrito(perfume);
+    const resultado = agregarAlCarrito(perfume);
+
+    if (!resultado.ok) {
+      toast.warn(resultado.mensaje);
+      return;
+    }
+
     toast.success(`${perfume.nombre} agregado al carrito`);
+  };
+
+  const manejarAumentar = () => {
+    const resultado = aumentarCantidad(perfume._id);
+
+    if (!resultado.ok) {
+      toast.warn(resultado.mensaje);
+    }
+  };
+
+  const manejarDisminuir = () => {
+    const resultado = disminuirCantidad(perfume._id);
+
+    if (!resultado.ok) {
+      toast.warn(resultado.mensaje);
+    }
   };
 
   return (
@@ -78,7 +106,9 @@ const ProductDetailScreen = () => {
 
         <div className="detail-card">
           <div className="detail-image-wrapper">
-            <img src={perfume.imagenUrl} alt={perfume.nombre} className="detail-image" />
+            <div className="detail-image-stage">
+              <img src={perfume.imagenUrl} alt={perfume.nombre} className="detail-image" />
+            </div>
             {estaAgotado && <span className="badge-out">Agotado</span>}
           </div>
 
@@ -91,7 +121,7 @@ const ProductDetailScreen = () => {
                 ${perfume.precio?.toLocaleString('es-AR')}
               </span>
               <span className={`stock-status ${estaAgotado ? 'stock-out' : 'stock-in'}`}>
-                {estaAgotado ? 'Sin Stock' : `${perfume.stock} disp.`}
+                {estaAgotado ? 'Sin Stock' : `${stock} disp.`}
               </span>
             </div>
 
@@ -103,12 +133,12 @@ const ProductDetailScreen = () => {
             <div className="detail-actions">
               {productoEnCarrito ? (
                 <div className="quantity-controls-detail">
-                  <button onClick={() => disminuirCantidad(perfume._id)} className="btn-qty-detail">
+                  <button onClick={manejarDisminuir} className="btn-qty-detail">
                     -
                   </button>
                   <span className="qty-number-detail">{productoEnCarrito.cantidad}</span>
                   <button 
-                    onClick={() => aumentarCantidad(perfume._id)} 
+                    onClick={manejarAumentar} 
                     disabled={alcanzoLimiteStock} 
                     className="btn-qty-detail"
                   >

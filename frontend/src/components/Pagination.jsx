@@ -1,4 +1,3 @@
-import React from 'react';
 import "../styles/pagination.css"
 
 const Pagination = ({ currentPage = 1, totalPages = 1, onPageChange }) => {
@@ -31,7 +30,7 @@ const Pagination = ({ currentPage = 1, totalPages = 1, onPageChange }) => {
 
   return (
     <nav className='pagination'>
-      <button href="#" style={stylePrevButton} onClick={handlePrevClick} aria-label="Página anterior">
+      <button href="#" className="pagination-arrow pagination-prev" style={stylePrevButton} onClick={handlePrevClick} aria-label="Página anterior">
         <svg width="16" height="16" viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth="2" strokeLinecap='round' strokeLinejoin='round'>
           <path d='M15 18l-6-6 6-6'/>
         </svg>
@@ -42,13 +41,14 @@ const Pagination = ({ currentPage = 1, totalPages = 1, onPageChange }) => {
           key={page}
           href='#'
           className={currentPage === page ? "is-active" : ""}
+          aria-current={currentPage === page ? "page" : undefined}
           onClick={(e) => handleChangePage(e, page)} // Corrección: pasar e y page
         >
           {page}
         </button>
       ))}
 
-      <button href="#" style={styleNextButton} onClick={handleNextClick} aria-label="Página siguiente">
+      <button href="#" className="pagination-arrow pagination-next" style={styleNextButton} onClick={handleNextClick} aria-label="Página siguiente">
         <svg width="16" height="16" viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth="2" strokeLinecap='round' strokeLinejoin='round'>
           <path d='M9 18l6-6-6-6'/>
         </svg>

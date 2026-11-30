@@ -1,0 +1,117 @@
+/* Zeu Import — Footer (Etapa 2). Estilos separados de inicio.css. */
+
+.footer {
+  margin-top: 80px;
+  overflow: hidden;
+  border-top: 1px solid rgb(var(--rgb-dorado) / 0.28);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background-color: var(--color-grafito);
+  background-color: color-mix(in srgb, var(--color-taupe) 24%, var(--color-carbon));
+  color: var(--text-on-dark);
+}
+
+.footer-content {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 36px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(36px, 5vw, 56px);
+}
+
+.footer-brand-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.footer-brand h2 {
+  margin: 0;
+  color: var(--text-on-dark);
+  font-family: var(--font-title);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+}
+
+.footer-brand p {
+  max-width: 46ch;
+  margin: 0;
+  color: rgb(var(--rgb-marfil) / 0.72);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+
+.footer-links,
+.footer-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-links h3,
+.footer-contact h3 {
+  margin: 0 0 4px;
+  color: var(--color-dorado);
+  font-family: var(--font-title);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.footer a {
+  color: rgb(var(--rgb-marfil) / 0.78);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.footer a:hover {
+  color: var(--color-dorado);
+}
+
+.footer a:focus-visible {
+  outline: 2px solid var(--color-dorado);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.footer-contact span {
+  color: rgb(var(--rgb-marfil) / 0.65);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+}
+
+.footer-bottom {
+  border-top: 1px solid rgb(var(--rgb-marfil) / 0.14);
+  padding: 20px clamp(20px, 5vw, 56px);
+  text-align: center;
+}
+
+.footer-bottom p {
+  margin: 0;
+  color: rgb(var(--rgb-marfil) / 0.55);
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 900px) {
+  .footer-content {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 36px 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .footer {
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+
+  .footer-bottom {
+    padding: 18px 20px;
+  }
+}

@@ -1,5 +1,3 @@
-import React from 'react';
-
 export const ZeusLogo = ({ width = 34, height = 34, color = "#FFFFFF" }) => {
   return (
     <svg

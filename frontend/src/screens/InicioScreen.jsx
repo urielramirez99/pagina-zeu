@@ -63,23 +63,46 @@ const Inicio = () => {
             <span>Compra rápida</span>
           </div>
         </div>
+
+        <div className="hero-visual" aria-hidden="true">
+          {destacados[0]?.imagenUrl && (
+            <img src={destacados[0].imagenUrl} alt="" />
+          )}
+        </div>
       </section>
 
       <section className="features">
         <div className="feature-card">
-          <h2>🚚</h2>
+          <span className="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 7h11v9H3z" />
+              <path d="M14 10h3.5L20 13v3h-6z" />
+              <circle cx="7" cy="18" r="1.6" />
+              <circle cx="17.5" cy="18" r="1.6" />
+            </svg>
+          </span>
           <h3>Envíos a todo el país</h3>
           <p>Recibí tus fragancias donde estés.</p>
         </div>
 
         <div className="feature-card">
-          <h2>✅</h2>
+          <span className="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3l7 3v5c0 4.6-3.1 8.3-7 10-3.9-1.7-7-5.4-7-10V6z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          </span>
           <h3>Productos originales</h3>
           <p>Garantía de autenticidad en cada compra.</p>
         </div>
 
         <div className="feature-card">
-          <h2>💬</h2>
+          <span className="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 5h16v11H9l-5 4V5z" />
+              <path d="M8 10h8M8 13h5" />
+            </svg>
+          </span>
           <h3>Atención personalizada</h3>
           <p>Te ayudamos a elegir el perfume ideal.</p>
         </div>
@@ -105,6 +128,7 @@ const Inicio = () => {
                   <span>{perfume.marca}</span>
                   <h3>{perfume.nombre}</h3>
                   <p>${perfume.precio}</p>
+                  <span className="featured-card-action">Ver perfume</span>
                 </div>
               </Link>
             ))}
