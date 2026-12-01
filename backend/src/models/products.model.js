@@ -32,7 +32,10 @@ const productoSchema = new mongoose.Schema({
     categoria: {
         type: String,
         trim: true,
-        default: 'General'
+        validate: {
+            validator: (valor) => valor === '' || valor === 'Femenino' || valor === 'Masculino',
+            message: 'La categoría debe ser Femenino, Masculino o quedar vacía'
+        }
     }
 }, {
     timestamps: true // 

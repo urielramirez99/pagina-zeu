@@ -2,10 +2,59 @@ import mongoose from 'mongoose'
 import Producto from '../models/products.model.js';
 import { responderConError } from '../middlewares/errorHandler.js';
 
+const CATEGORIAS_PERMITIDAS = new Set(['Femenino', 'Masculino']);
+
+const normalizarCategoria = (valor) => {
+    if (valor === undefined) return { presente: false };
+    if (valor === null) return { presente: true, vacia: true, valor: '' };
+    if (typeof valor !== 'string') return { presente: true, invalida: true };
+
+    const categoria = valor.trim();
+
+    if (categoria === '') return { presente: true, vacia: true, valor: '' };
+    if (CATEGORIAS_PERMITIDAS.has(categoria)) return { presente: true, valor: categoria };
+
+    return { presente: true, invalida: true };
+};
+
+const prepararDatosProducto = (body, { parcial = false } = {}) => {
+    const datos = body && typeof body === 'object' && !Array.isArray(body) ? { ...body } : {};
+    const categoria = normalizarCategoria(datos.categoria);
+
+    if (categoria.invalida) {
+        return {
+            error: 'La categoría debe ser Femenino, Masculino o quedar vacía.'
+        };
+    }
+
+    if (!categoria.presente) {
+        if (!parcial) delete datos.categoria;
+        return { datos };
+    }
+
+    if (categoria.vacia) {
+        if (parcial) {
+            datos.categoria = '';
+        } else {
+            delete datos.categoria;
+        }
+        return { datos };
+    }
+
+    datos.categoria = categoria.valor;
+    return { datos };
+};
+
 // 1. CREAR un nuevo perfume (POST)
 export const crearProducto = async (req, res) => {
+    const { datos, error: errorCategoria } = prepararDatosProducto(req.body);
+
+    if (errorCategoria) {
+        return res.status(400).json({ mensaje: errorCategoria });
+    }
+
     try {
-        const nuevoProducto = new Producto(req.body);
+        const nuevoProducto = new Producto(datos);
         const productoGuardado = await nuevoProducto.save();
         res.status(201).json(productoGuardado);
     } catch (error) {
@@ -79,10 +128,16 @@ export const obtenerProductosSimilares = async (req, res) => {
 // 3. ACTUALIZAR un perfume por ID (PUT)
 export const actualizarProducto = async (req, res) => {
     const { id } = req.params;
+    const { datos, error: errorCategoria } = prepararDatosProducto(req.body, { parcial: true });
+
+    if (errorCategoria) {
+        return res.status(400).json({ mensaje: errorCategoria });
+    }
+
     try {
         const productoActualizado = await Producto.findByIdAndUpdate(
             id,
-            req.body,
+            datos,
             { new: true, runValidators: true }
         );
 

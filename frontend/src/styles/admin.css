@@ -71,7 +71,8 @@
 }
 
 .admin-input,
-.admin-textarea {
+.admin-textarea,
+.admin-select {
   width: 100%;
   min-width: 0;
   padding: 12px;
@@ -81,6 +82,10 @@
   color: #111827;
   /* 16px evita el zoom automático al enfocar en iOS. */
   font-size: 16px;
+}
+
+.admin-select {
+  cursor: pointer;
 }
 
 .admin-textarea {
@@ -103,7 +108,8 @@
 }
 
 .admin-input[aria-invalid="true"],
-.admin-textarea[aria-invalid="true"] {
+.admin-textarea[aria-invalid="true"],
+.admin-select[aria-invalid="true"] {
   border-color: #b91c1c;
   background: #fff7f7;
 }
@@ -190,6 +196,7 @@
 
 .admin-input:focus-visible,
 .admin-textarea:focus-visible,
+.admin-select:focus-visible,
 .admin-button:focus-visible,
 .admin-action:focus-visible,
 .admin-tabla-scroll:focus-visible {
@@ -200,6 +207,7 @@
 @supports not selector(:focus-visible) {
   .admin-input:focus,
   .admin-textarea:focus,
+  .admin-select:focus,
   .admin-button:focus,
   .admin-action:focus,
   .admin-tabla-scroll:focus {

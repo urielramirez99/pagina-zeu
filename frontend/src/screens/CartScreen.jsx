@@ -60,6 +60,11 @@ function CartScreen() {
   const [verificando, setVerificando] = useState(false);
   const [errorRevision, setErrorRevision] = useState("");
   const [revision, setRevision] = useState(null);
+  const [imagenesFallidas, setImagenesFallidas] = useState({});
+
+  const marcarImagenFallida = (id) => {
+    setImagenesFallidas((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
 
   const total = cart.reduce(
     (acumulado, producto) =>
@@ -248,83 +253,121 @@ function CartScreen() {
           {cart.map((producto) => {
             const stock = obtenerStock(producto);
             const alcanzoLimiteStock = producto.cantidad >= stock;
+            const imagenUrl = typeof producto.imagenUrl === "string" ? producto.imagenUrl.trim() : "";
+            const mostrarImagen = imagenUrl && !imagenesFallidas[producto._id];
 
             return (
               <div
                 key={producto._id}
                 className="cart-item"
               >
-                <h3 className="cart-item-title">{producto.nombre}</h3>
-
-                <div className="cart-actions">
-                  <button
-                    className="cart-qty-btn"
-                    onClick={() => manejarDisminuir(producto._id)}
-                    aria-label={`Quitar una unidad de ${producto.nombre}`}
-                  >
-                    -
-                  </button>
-
-                  <span className="cart-quantity">
-                    {producto.cantidad}
-                  </span>
-
-                  <button
-                    className="cart-qty-btn"
-                    onClick={() => manejarAumentar(producto._id)}
-                    disabled={alcanzoLimiteStock}
-                    aria-label={`Agregar una unidad de ${producto.nombre}`}
-                  >
-                    +
-                  </button>
+                <div className="cart-item-image-wrap">
+                  {mostrarImagen ? (
+                    <img
+                      src={imagenUrl}
+                      alt={producto.nombre}
+                      className="cart-item-image"
+                      loading="lazy"
+                      onError={() => marcarImagenFallida(producto._id)}
+                    />
+                  ) : (
+                    <div className="cart-item-image-fallback" aria-hidden="true">
+                      <span className="cart-item-fallback-mark">ZEU</span>
+                    </div>
+                  )}
                 </div>
 
-                <p className="cart-stock">
-                  Stock disponible: {stock}
-                </p>
+                <div className="cart-item-body">
+                  <h3 className="cart-item-title">{producto.nombre}</h3>
 
-                <p className="cart-unit-price">
-                  Precio unitario: {formatearPrecio(producto.precio)}
-                </p>
+                  <p className="cart-stock">
+                    Stock disponible: {stock}
+                  </p>
 
-                <p className="cart-subtotal">
-                  Subtotal: {formatearPrecio((Number(producto.precio) || 0) * producto.cantidad)}
-                </p>
+                  <div className="cart-item-pricing">
+                    <p className="cart-unit-price">
+                      <span className="cart-price-label">Precio unitario</span>
+                      <span className="cart-price-value">{formatearPrecio(producto.precio)}</span>
+                    </p>
 
-                <button
-                  className="remove-btn"
-                  onClick={() => manejarEliminar(producto._id)}
-                >
-                  Eliminar
-                </button>
+                    <p className="cart-subtotal">
+                      <span className="cart-price-label">Subtotal</span>
+                      <span className="cart-subtotal-value">
+                        {formatearPrecio((Number(producto.precio) || 0) * producto.cantidad)}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="cart-item-controls">
+                    <div className="cart-actions">
+                      <button
+                        className="cart-qty-btn"
+                        onClick={() => manejarDisminuir(producto._id)}
+                        aria-label={`Quitar una unidad de ${producto.nombre}`}
+                      >
+                        -
+                      </button>
+
+                      <span className="cart-quantity">
+                        {producto.cantidad}
+                      </span>
+
+                      <button
+                        className="cart-qty-btn"
+                        onClick={() => manejarAumentar(producto._id)}
+                        disabled={alcanzoLimiteStock}
+                        aria-label={`Agregar una unidad de ${producto.nombre}`}
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <button
+                      className="remove-btn"
+                      onClick={() => manejarEliminar(producto._id)}
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
               </div>
             );
           })}
 
           <div className="cart-total">
-            <h2>
-              Total: {formatearPrecio(total)}
-            </h2>
+            <div className="cart-total-inner">
+              <p className="cart-total-label">Total del pedido</p>
+              <p className="cart-total-amount">{formatearPrecio(total)}</p>
+            </div>
           </div>
 
           {revision && (
-            <div className="cart-review" role="status">
+            <div
+              className={`cart-review ${
+                !puedeConfirmar
+                  ? "cart-review--warning"
+                  : revision.cambios.length > 0 || revision.invalidos.length > 0
+                    ? "cart-review--attention"
+                    : "cart-review--ok"
+              }`}
+              role="status"
+            >
               <h3>Revisión del pedido</h3>
 
               {revision.cambios.length > 0 ? (
-                <ul>
+                <ul className="cart-review-changes">
                   {revision.cambios.map((cambio) => (
                     <li key={cambio._id} className="cart-change">{cambio.texto}</li>
                   ))}
                 </ul>
               ) : (
-                <p>Precios y stock confirmados. No hubo cambios.</p>
+                <p className="cart-review-ok">Precios y stock confirmados. No hubo cambios.</p>
               )}
 
               {revision.invalidos.length > 0 && (
                 <div className="cart-review-invalidos">
-                  <p>Algunos productos no se pueden incluir en el pedido:</p>
-                  <ul>
+                  <p className="cart-review-invalidos-title">Algunos productos no se pueden incluir en el pedido:</p>
+                  <ul className="cart-review-invalidos-list">
                     {revision.invalidos.map((producto) => (
                       <li key={producto._id}>
                         <span className="cart-invalid">
@@ -351,7 +394,7 @@ function CartScreen() {
               )}
 
               {puedeConfirmar && (
-                <p>
+                <p className="cart-review-confirm">
                   Revisá el detalle y confirmá para abrir WhatsApp con el pedido listo.
                 </p>
               )}

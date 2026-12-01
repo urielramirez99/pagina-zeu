@@ -8,15 +8,18 @@ import '../styles/catalogo.css';
 import Pagination from '../components/Pagination.jsx';
 import Footer from '../components/Footer.jsx';
 
-const ITEMS_POR_PAGINA = 8; 
+const ITEMS_POR_PAGINA = 8;
+const FILTROS_CATEGORIA = ['Todos', 'Femenino', 'Masculino'];
 
 const Catalogo = () => {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const [productos, setProductos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [busqueda, setBusqueda] = useState('');
+  const [categoriaFiltro, setCategoriaFiltro] = useState('Todos');
+  const [marcaFiltro, setMarcaFiltro] = useState('Todas');
 
   const {
     cart,
@@ -34,6 +37,16 @@ const Catalogo = () => {
 
   const handleBusquedaChange = (event) => {
     setBusqueda(event.target.value);
+    setCurrentPage(1);
+  };
+
+  const handleCategoriaChange = (categoria) => {
+    setCategoriaFiltro(categoria);
+    setCurrentPage(1);
+  };
+
+  const handleMarcaChange = (event) => {
+    setMarcaFiltro(event.target.value);
     setCurrentPage(1);
   };
 
@@ -55,16 +68,49 @@ const Catalogo = () => {
     obtenerProductos();
   }, [API_URL]);
 
-  // 1. Filtrar productos según búsqueda
+  const marcasDisponibles = useMemo(() => {
+    const marcasPorClave = new Map();
+
+    productos.forEach((producto) => {
+      const marca = String(producto?.marca ?? '').trim();
+      if (!marca) return;
+
+      const clave = marca.toLowerCase();
+      if (!marcasPorClave.has(clave)) {
+        marcasPorClave.set(clave, marca);
+      }
+    });
+
+    return Array.from(marcasPorClave.values()).sort((a, b) =>
+      a.localeCompare(b, 'es', { sensitivity: 'base' })
+    );
+  }, [productos]);
+
+  // 1. Filtrar productos por categoría, marca y búsqueda
   const productosFiltrados = useMemo(() => {
     const termino = busqueda.toLowerCase().trim();
-    if (!termino) return productos;
+    const marcaSeleccionada = marcaFiltro.toLowerCase().trim();
 
-    return productos.filter((producto) =>
-      producto.nombre?.toLowerCase().includes(termino) ||
-      producto.marca?.toLowerCase().includes(termino)
-    );
-  }, [productos, busqueda]);
+    return productos.filter((producto) => {
+      const categoria = String(producto?.categoria ?? '').trim();
+      const coincideCategoria =
+        categoriaFiltro === 'Todos' || categoria === categoriaFiltro;
+
+      if (!coincideCategoria) return false;
+
+      const marcaProducto = String(producto?.marca ?? '').trim().toLowerCase();
+      const coincideMarca =
+        marcaFiltro === 'Todas' || marcaProducto === marcaSeleccionada;
+
+      if (!coincideMarca) return false;
+      if (!termino) return true;
+
+      return (
+        producto.nombre?.toLowerCase().includes(termino) ||
+        producto.marca?.toLowerCase().includes(termino)
+      );
+    });
+  }, [productos, busqueda, categoriaFiltro, marcaFiltro]);
 
   // 2. Calcular páginas totales basadas en los productos filtrados
   const totalPages = Math.ceil(productosFiltrados.length / ITEMS_POR_PAGINA);
@@ -127,25 +173,69 @@ const Catalogo = () => {
         <p className="catalogo-subtitle">Perfumes importados originales.</p>
       </header>
 
-      <div className="search-wrapper">
-        <span className="search-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-4-4" />
-          </svg>
-        </span>
-        <input
-          type="text"
-          placeholder="Buscar por nombre o marca..."
-          value={busqueda}
-          onChange={handleBusquedaChange}
-          className="search-input"
-        />
+      <div className="catalogo-filtros" role="group" aria-label="Filtrar por categoría">
+        {FILTROS_CATEGORIA.map((filtro) => {
+          const activo = categoriaFiltro === filtro;
+          const etiqueta = filtro === 'Todos' ? 'Todos' : filtro === 'Femenino' ? 'Perfumes femeninos' : 'Perfumes masculinos';
+
+          return (
+            <button
+              key={filtro}
+              type="button"
+              className={`catalogo-filtro-btn${activo ? ' activo' : ''}`}
+              aria-pressed={activo}
+              onClick={() => handleCategoriaChange(filtro)}
+            >
+              {etiqueta}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="catalogo-controles">
+        <div className="catalogo-marca-filtro">
+          <label htmlFor="catalogo-marca" className="catalogo-marca-label">
+            Marca
+          </label>
+          <select
+            id="catalogo-marca"
+            className="catalogo-marca-select"
+            value={marcaFiltro}
+            onChange={handleMarcaChange}
+          >
+            <option value="Todas">Todas las marcas</option>
+            {marcasDisponibles.map((marca) => (
+              <option key={marca.toLowerCase()} value={marca}>
+                {marca}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="search-wrapper">
+          <span className="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-4-4" />
+            </svg>
+          </span>
+          <input
+            type="text"
+            placeholder="Buscar por nombre o marca..."
+            value={busqueda}
+            onChange={handleBusquedaChange}
+            className="search-input"
+          />
+        </div>
       </div>
 
       {productosFiltrados.length === 0 ? (
         <div className="no-results">
-          <p>No se encontraron perfumes que coincidan con "{busqueda}".</p>
+          <p>
+            {busqueda.trim()
+              ? `No se encontraron perfumes que coincidan con "${busqueda}".`
+              : 'No se encontraron perfumes con los filtros seleccionados.'}
+          </p>
         </div>
       ) : (
         <div className="catalogo-grid">
