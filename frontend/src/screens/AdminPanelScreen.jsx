@@ -13,6 +13,13 @@ const fetchListaProductos = async (url) => {
   return productos;
 };
 
+const CATEGORIAS_PERMITIDAS = ['Femenino', 'Masculino'];
+
+const normalizarCategoriaFormulario = (valor) => {
+  const categoria = String(valor ?? '').trim();
+  return CATEGORIAS_PERMITIDAS.includes(categoria) ? categoria : '';
+};
+
 // Únicos campos editables: coinciden con el schema de products.model.js.
 const datosFormulario = (producto) => ({
   nombre: producto?.nombre ?? '',
@@ -21,7 +28,7 @@ const datosFormulario = (producto) => ({
   descripcion: producto?.descripcion ?? '',
   stock: producto?.stock ?? '',
   imagenUrl: producto?.imagenUrl ?? '',
-  categoria: producto?.categoria ?? ''
+  categoria: normalizarCategoriaFormulario(producto?.categoria)
 });
 
 const FORMULARIO_VACIO = datosFormulario({});
@@ -356,7 +363,17 @@ const AdminPanel = ({ alSesionExpirada }) => {
           </div>
           <div className="admin-campo">
             <label htmlFor="admin-categoria" className="admin-label">Categoría:</label>
-            <input id="admin-categoria" type="text" name="categoria" value={producto.categoria} onChange={handleChange} className="admin-input" />
+            <select
+              id="admin-categoria"
+              name="categoria"
+              value={producto.categoria}
+              onChange={handleChange}
+              className="admin-input admin-select"
+            >
+              <option value="">Sin categoría</option>
+              <option value="Femenino">Femenino</option>
+              <option value="Masculino">Masculino</option>
+            </select>
           </div>
           <div className="admin-campo">
             <label htmlFor="admin-imagenUrl" className="admin-label">URL Imagen:</label>
