@@ -5,6 +5,7 @@ import ENVIROMENT from "./src/config/enviroment.js"
 import { connectToMongoDB } from "./src/config/mongoDB.config.js"
 import productsRouter from "./src/routes/products.router.js"
 import authRoutes from "./src/routes/authRoutes.js"
+import chatRouter from "./src/routes/chat.router.js"
 import {
     rutaNoEncontrada,
     manejadorErrores
@@ -41,6 +42,7 @@ app.use(express.json())
 
 app.use('/api/products', productsRouter)
 app.use('/api/auth', authRoutes)
+app.use('/api/chat', chatRouter)
 
 app.use(rutaNoEncontrada)
 app.use(manejadorErrores)
