@@ -10,6 +10,7 @@ import CartScreen from './screens/CartScreen.jsx';
 import { useCart } from './context/useCart.js';
 import { ToastContainer } from 'react-toastify';
 import { ZeusLogo } from './components/ZeusLogo.jsx';
+import ChatAssistant from './components/ChatAssistant.jsx';
 import 'react-toastify/dist/ReactToastify.css';
 import './styles/header.css';
 
@@ -175,6 +176,7 @@ const cantidadProductos = cart.reduce(
           closeOnClick
           pauseOnHover
           />
+        <ChatAssistant />
 
       </div>
     </Router>
