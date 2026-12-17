@@ -389,6 +389,24 @@ const obtenerCodigoErrorRed = (error) => {
   return esCodigoErrorSeguro(codigo)
 }
 
+const obtenerTextoRespuesta = (datos) => {
+  if (!datos || typeof datos !== 'object' || Array.isArray(datos)) return undefined
+  if (datos.success !== true) return undefined
+
+  const result = datos.result
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return undefined
+
+  const choices = result.choices
+  if (!Array.isArray(choices) || choices.length === 0) return undefined
+
+  const primerChoice = choices[0]
+  if (!primerChoice || typeof primerChoice !== 'object' || Array.isArray(primerChoice)) {
+    return undefined
+  }
+
+  return primerChoice.text
+}
+
 export const consultarWorkersAI = async (mensajeUsuario) => {
   const configuracion = obtenerEstadoConfiguracionIA()
 
@@ -463,7 +481,7 @@ export const consultarWorkersAI = async (mensajeUsuario) => {
       return { ok: false, tipo: 'respuesta_invalida' }
     }
 
-    const textoRespuesta = datos?.result?.response
+    const textoRespuesta = obtenerTextoRespuesta(datos)
 
     if (typeof textoRespuesta !== 'string' || !textoRespuesta.trim()) {
       logRespuestaInvalida({ status: respuestaHttp.status, duracionMs, cfRay, datos })
