@@ -17,7 +17,6 @@ const MODELOS_PERMITIDOS = new Set([
 const TIMEOUT_MS = 12_000
 const MAX_RESPONSE_LENGTH = 900
 const MAX_OUTPUT_TOKENS = 220
-const MAX_ERROR_MESSAGE_LENGTH = 160
 
 const PROMPT_SISTEMA = [
   'Sos el asistente virtual de Zeu Import.',
@@ -73,40 +72,53 @@ const ahoraMs = () => Date.now()
 
 const duracionDesde = (inicioMs) => Math.max(0, ahoraMs() - inicioMs)
 
+const CODIGOS_ERROR_PERMITIDOS = new Set([
+  'AI_ERROR',
+  'ENOTFOUND',
+  'ENOTCONN',
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'ETIMEDOUT',
+  'EAI_AGAIN',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'EPIPE',
+  'ABORT_ERR',
+  'CERT_HAS_EXPIRED',
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT'
+])
+
 const esCodigoErrorSeguro = (valor) => {
-  if (typeof valor === 'number' && Number.isFinite(valor)) return String(valor)
+  if (typeof valor === 'number' && Number.isInteger(valor)) {
+    const texto = String(valor)
+    return /^\d{1,6}$/.test(texto) ? texto : '-'
+  }
   if (typeof valor !== 'string') return '-'
   const limpio = valor.trim()
   if (!limpio) return '-'
-  // Solo códigos cortos y previsibles (ej. 10000, AI_ERROR, ENOTFOUND).
-  return /^[A-Za-z0-9_.-]{1,40}$/.test(limpio) ? limpio : '-'
+  // Solo códigos numéricos cortos (ej. 10000) o identificadores de error conocidos (AI_ERROR, ENOTFOUND).
+  if (/^\d{1,6}$/.test(limpio)) return limpio
+  // Cualquier otro texto externo se descarta; solo se aceptan códigos conocidos.
+  return CODIGOS_ERROR_PERMITIDOS.has(limpio) ? limpio : '-'
 }
 
 const sanitizarMensajeError = (valor) => {
   if (typeof valor !== 'string') return null
 
   // Elimina control chars y colapsa espacios para evitar logs multilinea/inyección.
-  let limpio = valor
+  const limpio = valor
     .replace(/[\u0000-\u001F\u007F]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 
   if (!limpio) return null
 
-  // Enmascara patrones que podrían contener secretos/tokens.
-  limpio = limpio
-    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redactado]')
-    .replace(/\b([A-Za-z0-9_-]{24,})\b/g, '[redactado]')
-    .replace(/\b([A-Fa-f0-9]{32,})\b/g, '[redactado]')
-
-  limpio = limpio.slice(0, MAX_ERROR_MESSAGE_LENGTH).trim()
-
-  if (!limpio) return null
-
-  // Si aún quedan secuencias largas sospechosas, no exponer el mensaje.
-  if (/[A-Za-z0-9+/=_-]{24,}/.test(limpio)) return null
-
-  return limpio
+  // Ningún mensaje externo es confiable: no se enmascara ni se expone su contenido.
+  // Solo se devuelve una descripción fija controlada por la aplicación.
+  return 'externo_no_registrado'
 }
 
 const obtenerCfRay = (respuestaHttp) => {
@@ -114,7 +126,8 @@ const obtenerCfRay = (respuestaHttp) => {
     const valor = respuestaHttp?.headers?.get?.('cf-ray')
     if (typeof valor !== 'string') return '-'
     const limpio = valor.trim()
-    return /^[A-Za-z0-9-]{1,80}$/.test(limpio) ? limpio : '-'
+    // Formato real de Cloudflare: 12-32 hex, guion y región de 2-8 mayúsculas. Otros valores se descartan.
+    return /^[a-fA-F0-9]{12,32}-[A-Z]{2,8}$/.test(limpio) ? limpio : '-'
   } catch {
     return '-'
   }
@@ -294,6 +307,60 @@ const logDiagnosticoEstructural = ({ status, duracionMs, cfRay, datos }) => {
   )
 }
 
+const logDiagnosticoChoices = ({ status, duracionMs, cfRay, datos }) => {
+  if (status !== 200 || datos?.success !== true) return
+
+  const result = datos.result
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return
+
+  const choices = result.choices
+  if (!Array.isArray(choices) || choices.length === 0) return
+
+  // Unico acceso a un elemento de array: choices[0]. No se recorren otros elementos.
+  const primerChoice = choices[0]
+  const tipoChoice = tipoSeguroValor(primerChoice)
+  const descChoice = describirObjeto(primerChoice, 'choice', 2)
+
+  const tieneMensaje =
+    tipoChoice === 'object' && primerChoice && !Array.isArray(primerChoice) &&
+    Object.prototype.hasOwnProperty.call(primerChoice, 'message')
+  const mensaje = tieneMensaje ? primerChoice.message : undefined
+  const tipoMensaje = tieneMensaje ? tipoSeguroValor(mensaje) : 'ausente'
+  const descMensaje =
+    tipoMensaje === 'object' && mensaje && !Array.isArray(mensaje)
+      ? describirObjeto(mensaje, 'message', 2)
+      : { claves: [], tipos: [] }
+
+  // content: solo presencia y tipo; si es array, solo longitud (sin recorrerlo).
+  const tieneContenido =
+    tipoMensaje === 'object' && mensaje && !Array.isArray(mensaje) &&
+    Object.prototype.hasOwnProperty.call(mensaje, 'content')
+  let contenido = 'ausente'
+  if (tieneContenido) {
+    const valorContenido = mensaje.content
+    const tipoContenido = tipoSeguroValor(valorContenido)
+    contenido = tipoContenido === 'array'
+      ? `array[len=${Array.isArray(valorContenido) ? Math.min(valorContenido.length, 9999) : 0}]`
+      : tipoContenido
+  }
+
+  console.error(
+    [
+      '[CHAT AI] Diagnostico estructural de choices[0].',
+      `status=${status}`,
+      `duracionMs=${duracionMs}`,
+      `cfRay=${cfRay || '-'}`,
+      `choice0Tipo=${tipoChoice}`,
+      `choiceKeys=${descChoice.claves.join('|') || '-'}`,
+      `choiceTypes=${descChoice.tipos.join('|') || '-'}`,
+      `message=${tipoMensaje}`,
+      `messageKeys=${descMensaje.claves.join('|') || '-'}`,
+      `messageTypes=${descMensaje.tipos.join('|') || '-'}`,
+      `content=${contenido}`
+    ].join(' ')
+  )
+}
+
 const logRespuestaInvalida = ({ status, duracionMs, cfRay, datos }) => {
   const success = typeof datos?.success === 'boolean' ? datos.success : 'otro'
   const tieneResult = Object.prototype.hasOwnProperty.call(datos || {}, 'result')
@@ -401,6 +468,7 @@ export const consultarWorkersAI = async (mensajeUsuario) => {
     if (typeof textoRespuesta !== 'string' || !textoRespuesta.trim()) {
       logRespuestaInvalida({ status: respuestaHttp.status, duracionMs, cfRay, datos })
       logDiagnosticoEstructural({ status: respuestaHttp.status, duracionMs, cfRay, datos })
+      logDiagnosticoChoices({ status: respuestaHttp.status, duracionMs, cfRay, datos })
       return { ok: false, tipo: 'respuesta_invalida' }
     }
 
