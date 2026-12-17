@@ -153,6 +153,147 @@ const logFalloHttp = ({ status, duracionMs, cfRay, codigo, mensaje, tipo }) => {
   console.error(partes.join(' '))
 }
 
+const tipoSeguroValor = (valor) => {
+  if (valor === null) return 'null'
+  if (valor === undefined) return 'undefined'
+  if (Array.isArray(valor)) return 'array'
+  const t = typeof valor
+  if (t === 'string' || t === 'number' || t === 'boolean' || t === 'object') return t
+  return 'undefined'
+}
+
+const NOMBRES_PROPIEDAD_SEGUROS = new Set([
+  'success',
+  'result',
+  'errors',
+  'messages',
+  'usage',
+  'response',
+  'text',
+  'output',
+  'generated_text',
+  'tool_calls',
+  'arguments',
+  'function',
+  'name',
+  'content',
+  'type',
+  'role',
+  'choices',
+  'message',
+  'delta',
+  'finish_reason',
+  'prompt_tokens',
+  'completion_tokens',
+  'total_tokens',
+  'index',
+  'id',
+  'object',
+  'created',
+  'model',
+  'data',
+  'error'
+])
+
+const sanitizarNombrePropiedad = (nombre) => {
+  if (typeof nombre !== 'string') return null
+  const limpio = nombre.trim().slice(0, 100)
+  if (!limpio) return null
+  // Solo nombres estructurales conocidos y seguros. Nombres desconocidos se anonimizan.
+  if (!NOMBRES_PROPIEDAD_SEGUROS.has(limpio)) return 'propiedad_desconocida'
+  return limpio
+}
+
+const describirObjeto = (objeto, prefijo = '', nivel = 1) => {
+  const claves = []
+  const tipos = []
+  const nestedKeys = []
+  const nestedTypes = []
+
+  if (!objeto || typeof objeto !== 'object' || Array.isArray(objeto)) {
+    return { claves, tipos, nestedKeys, nestedTypes }
+  }
+
+  const nombres = Object.keys(objeto).slice(0, 30)
+  for (const nombre of nombres) {
+    const nombreSeguro = sanitizarNombrePropiedad(nombre)
+    if (!nombreSeguro) continue
+
+    const valor = objeto[nombre]
+    const tipo = tipoSeguroValor(valor)
+    const etiqueta = prefijo ? `${prefijo}.${nombreSeguro}` : nombreSeguro
+    claves.push(nombreSeguro)
+
+    if (tipo === 'array') {
+      const len = Array.isArray(valor) ? Math.min(valor.length, 9999) : 0
+      tipos.push(`${etiqueta}:${tipo}[len=${len}]`)
+    } else {
+      tipos.push(`${etiqueta}:${tipo}`)
+    }
+
+    // Nivel 2: solo objetos anidados (no arrays), sin recorrer arrays.
+    if (nivel < 2 && tipo === 'object' && valor && !Array.isArray(valor)) {
+      const hijos = Object.keys(valor).slice(0, 30)
+      for (const hijo of hijos) {
+        const hijoSeguro = sanitizarNombrePropiedad(hijo)
+        if (!hijoSeguro) continue
+        const valorHijo = valor[hijo]
+        const tipoHijo = tipoSeguroValor(valorHijo)
+        const etiquetaHijo = `${etiqueta}.${hijoSeguro}`
+        nestedKeys.push(etiquetaHijo)
+        if (tipoHijo === 'array') {
+          const len = Array.isArray(valorHijo) ? Math.min(valorHijo.length, 9999) : 0
+          nestedTypes.push(`${etiquetaHijo}:${tipoHijo}[len=${len}]`)
+        } else {
+          nestedTypes.push(`${etiquetaHijo}:${tipoHijo}`)
+        }
+      }
+    }
+  }
+
+  return { claves, tipos, nestedKeys, nestedTypes }
+}
+
+const logDiagnosticoEstructural = ({ status, duracionMs, cfRay, datos }) => {
+  const successValor = datos?.success
+  const successTipo = typeof successValor === 'boolean' ? String(successValor) : tipoSeguroValor(successValor)
+  const topLevel = describirObjeto(datos, '', 1)
+  const result = datos && Object.prototype.hasOwnProperty.call(datos, 'result') ? datos.result : undefined
+  const resultType = tipoSeguroValor(result)
+  const resultDesc =
+    resultType === 'object' && result && !Array.isArray(result)
+      ? describirObjeto(result, 'result', 1)
+      : { claves: [], tipos: [], nestedKeys: [], nestedTypes: [] }
+
+  // Atencion especial: presencia y tipo (nunca valor).
+  const camposEspeciales = ['response', 'text', 'output', 'generated_text']
+  const especiales = []
+  for (const campo of camposEspeciales) {
+    if (resultType === 'object' && result && Object.prototype.hasOwnProperty.call(result, campo)) {
+      especiales.push(`${campo}:${tipoSeguroValor(result[campo])}`)
+    } else {
+      especiales.push(`${campo}:ausente`)
+    }
+  }
+
+  console.error(
+    [
+      '[CHAT AI] Diagnostico estructural.',
+      `status=${status}`,
+      `duracionMs=${duracionMs}`,
+      `cfRay=${cfRay || '-'}`,
+      `success=${successTipo}`,
+      `topLevelKeys=${topLevel.claves.join('|') || '-'}`,
+      `resultType=${resultType}`,
+      `resultKeys=${resultDesc.claves.join('|') || '-'}`,
+      `resultTypes=${resultDesc.tipos.join('|') || '-'}`,
+      `nestedKeys=${resultDesc.nestedKeys.join('|') || '-'}`,
+      `nestedTypes=${resultDesc.nestedTypes.join('|') || '-'}`,
+      `especiales=${especiales.join('|')}`
+    ].join(' ')
+  )
+}
+
 const logRespuestaInvalida = ({ status, duracionMs, cfRay, datos }) => {
   const success = typeof datos?.success === 'boolean' ? datos.success : 'otro'
   const tieneResult = Object.prototype.hasOwnProperty.call(datos || {}, 'result')
@@ -245,11 +386,13 @@ export const consultarWorkersAI = async (mensajeUsuario) => {
       datos = await respuestaHttp.json()
     } catch {
       logRespuestaInvalida({ status: respuestaHttp.status, duracionMs, cfRay, datos: null })
+      logDiagnosticoEstructural({ status: respuestaHttp.status, duracionMs, cfRay, datos: null })
       return { ok: false, tipo: 'respuesta_invalida' }
     }
 
     if (datos?.success === false) {
       logRespuestaInvalida({ status: respuestaHttp.status, duracionMs, cfRay, datos })
+      logDiagnosticoEstructural({ status: respuestaHttp.status, duracionMs, cfRay, datos })
       return { ok: false, tipo: 'respuesta_invalida' }
     }
 
@@ -257,6 +400,7 @@ export const consultarWorkersAI = async (mensajeUsuario) => {
 
     if (typeof textoRespuesta !== 'string' || !textoRespuesta.trim()) {
       logRespuestaInvalida({ status: respuestaHttp.status, duracionMs, cfRay, datos })
+      logDiagnosticoEstructural({ status: respuestaHttp.status, duracionMs, cfRay, datos })
       return { ok: false, tipo: 'respuesta_invalida' }
     }
 
