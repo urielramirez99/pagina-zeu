@@ -17,6 +17,7 @@ const MODELOS_PERMITIDOS = new Set([
 const TIMEOUT_MS = 12_000
 const MAX_RESPONSE_LENGTH = 900
 const MAX_OUTPUT_TOKENS = 220
+const MAX_ERROR_MESSAGE_LENGTH = 160
 
 const PROMPT_SISTEMA = [
   'Sos el asistente virtual de Zeu Import.',
@@ -68,6 +69,118 @@ const mapearEstadoHttp = (status) => {
   return 'error'
 }
 
+const ahoraMs = () => Date.now()
+
+const duracionDesde = (inicioMs) => Math.max(0, ahoraMs() - inicioMs)
+
+const esCodigoErrorSeguro = (valor) => {
+  if (typeof valor === 'number' && Number.isFinite(valor)) return String(valor)
+  if (typeof valor !== 'string') return '-'
+  const limpio = valor.trim()
+  if (!limpio) return '-'
+  // Solo códigos cortos y previsibles (ej. 10000, AI_ERROR, ENOTFOUND).
+  return /^[A-Za-z0-9_.-]{1,40}$/.test(limpio) ? limpio : '-'
+}
+
+const sanitizarMensajeError = (valor) => {
+  if (typeof valor !== 'string') return null
+
+  // Elimina control chars y colapsa espacios para evitar logs multilinea/inyección.
+  let limpio = valor
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  if (!limpio) return null
+
+  // Enmascara patrones que podrían contener secretos/tokens.
+  limpio = limpio
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redactado]')
+    .replace(/\b([A-Za-z0-9_-]{24,})\b/g, '[redactado]')
+    .replace(/\b([A-Fa-f0-9]{32,})\b/g, '[redactado]')
+
+  limpio = limpio.slice(0, MAX_ERROR_MESSAGE_LENGTH).trim()
+
+  if (!limpio) return null
+
+  // Si aún quedan secuencias largas sospechosas, no exponer el mensaje.
+  if (/[A-Za-z0-9+/=_-]{24,}/.test(limpio)) return null
+
+  return limpio
+}
+
+const obtenerCfRay = (respuestaHttp) => {
+  try {
+    const valor = respuestaHttp?.headers?.get?.('cf-ray')
+    if (typeof valor !== 'string') return '-'
+    const limpio = valor.trim()
+    return /^[A-Za-z0-9-]{1,80}$/.test(limpio) ? limpio : '-'
+  } catch {
+    return '-'
+  }
+}
+
+const extraerDiagnosticoError = async (respuestaHttp) => {
+  let datos = null
+
+  try {
+    datos = await respuestaHttp.json()
+  } catch {
+    datos = null
+  }
+
+  const primerError = Array.isArray(datos?.errors) ? datos.errors[0] : null
+  const codigo = esCodigoErrorSeguro(primerError?.code)
+  const mensaje = sanitizarMensajeError(primerError?.message)
+
+  return { codigo, mensaje }
+}
+
+const logFalloHttp = ({ status, duracionMs, cfRay, codigo, mensaje, tipo }) => {
+  const partes = [
+    '[CHAT AI] Workers AI respondió con error.',
+    `status=${status}`,
+    `duracionMs=${duracionMs}`,
+    `cfRay=${cfRay || '-'}`,
+    `errorCode=${codigo || '-'}`,
+    `tipo=${tipo || 'error'}`
+  ]
+
+  if (mensaje) {
+    partes.push(`errorMessage=${mensaje}`)
+  }
+
+  console.error(partes.join(' '))
+}
+
+const logRespuestaInvalida = ({ status, duracionMs, cfRay, datos }) => {
+  const success = typeof datos?.success === 'boolean' ? datos.success : 'otro'
+  const tieneResult = Object.prototype.hasOwnProperty.call(datos || {}, 'result')
+  const tieneRespuesta =
+    datos?.result && Object.prototype.hasOwnProperty.call(datos.result, 'response')
+      ? typeof datos.result.response === 'string'
+        ? 'string'
+        : 'otro'
+      : 'ausente'
+
+  console.error(
+    [
+      '[CHAT AI] Respuesta de Workers AI con estructura inesperada.',
+      `status=${status}`,
+      `duracionMs=${duracionMs}`,
+      `cfRay=${cfRay || '-'}`,
+      `success=${success}`,
+      `result=${tieneResult ? 'presente' : 'ausente'}`,
+      `result.response=${tieneRespuesta}`
+    ].join(' ')
+  )
+}
+
+const obtenerCodigoErrorRed = (error) => {
+  const codigo = error?.cause?.code ?? error?.code
+  return esCodigoErrorSeguro(codigo)
+}
+
 export const consultarWorkersAI = async (mensajeUsuario) => {
   const configuracion = obtenerEstadoConfiguracionIA()
 
@@ -91,6 +204,7 @@ export const consultarWorkersAI = async (mensajeUsuario) => {
 
   const controlador = new AbortController()
   const temporizador = setTimeout(() => controlador.abort(), TIMEOUT_MS)
+  const inicioMs = ahoraMs()
 
   try {
     const respuestaHttp = await fetch(url, {
@@ -107,11 +221,22 @@ export const consultarWorkersAI = async (mensajeUsuario) => {
       signal: controlador.signal
     })
 
+    const duracionMs = duracionDesde(inicioMs)
+    const cfRay = obtenerCfRay(respuestaHttp)
+
     if (!respuestaHttp.ok) {
       const tipo = mapearEstadoHttp(respuestaHttp.status)
-      if (tipo === 'servidor' || tipo === 'credenciales' || tipo === 'limite') {
-        console.error(`[CHAT AI] Fallo de Workers AI. status=${respuestaHttp.status}`)
-      }
+      const diagnostico = await extraerDiagnosticoError(respuestaHttp)
+
+      logFalloHttp({
+        status: respuestaHttp.status,
+        duracionMs,
+        cfRay,
+        codigo: diagnostico.codigo,
+        mensaje: diagnostico.mensaje,
+        tipo
+      })
+
       return { ok: false, tipo }
     }
 
@@ -119,27 +244,37 @@ export const consultarWorkersAI = async (mensajeUsuario) => {
     try {
       datos = await respuestaHttp.json()
     } catch {
+      logRespuestaInvalida({ status: respuestaHttp.status, duracionMs, cfRay, datos: null })
       return { ok: false, tipo: 'respuesta_invalida' }
     }
 
     if (datos?.success === false) {
+      logRespuestaInvalida({ status: respuestaHttp.status, duracionMs, cfRay, datos })
       return { ok: false, tipo: 'respuesta_invalida' }
     }
 
     const textoRespuesta = datos?.result?.response
 
     if (typeof textoRespuesta !== 'string' || !textoRespuesta.trim()) {
+      logRespuestaInvalida({ status: respuestaHttp.status, duracionMs, cfRay, datos })
       return { ok: false, tipo: 'respuesta_invalida' }
     }
 
     return { ok: true, respuesta: limitarRespuesta(textoRespuesta) }
   } catch (error) {
+    const duracionMs = duracionDesde(inicioMs)
+
     if (error?.name === 'AbortError') {
-      console.error('[CHAT AI] Tiempo de espera agotado en Workers AI.')
+      console.error(
+        `[CHAT AI] Tiempo de espera agotado en Workers AI. tipo=timeout duracionMs=${duracionMs}`
+      )
       return { ok: false, tipo: 'timeout' }
     }
 
-    console.error('[CHAT AI] Fallo de red al contactar con Workers AI.')
+    const codigoRed = obtenerCodigoErrorRed(error)
+    console.error(
+      `[CHAT AI] Fallo de red al contactar con Workers AI. tipo=red duracionMs=${duracionMs} errorCode=${codigoRed}`
+    )
     return { ok: false, tipo: 'red' }
   } finally {
     clearTimeout(temporizador)
