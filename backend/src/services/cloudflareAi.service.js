@@ -384,6 +384,23 @@ const logRespuestaInvalida = ({ status, duracionMs, cfRay, datos }) => {
   )
 }
 
+const logDiagnosticoLongitudTexto = ({ status, duracionMs, cfRay, textoRespuesta }) => {
+  const esTexto = typeof textoRespuesta === 'string'
+
+  console.error(
+    [
+      '[CHAT AI] Diagnostico de longitud de texto.',
+      `status=${status}`,
+      `duracionMs=${duracionMs}`,
+      `cfRay=${cfRay || '-'}`,
+      `esString=${esTexto ? 'si' : 'no'}`,
+      `tipoTexto=${esTexto ? 'string' : tipoSeguroValor(textoRespuesta)}`,
+      `longitud=${esTexto ? textoRespuesta.length : 'na'}`,
+      `longitudTrim=${esTexto ? textoRespuesta.trim().length : 'na'}`
+    ].join(' ')
+  )
+}
+
 const obtenerCodigoErrorRed = (error) => {
   const codigo = error?.cause?.code ?? error?.code
   return esCodigoErrorSeguro(codigo)
@@ -487,6 +504,7 @@ export const consultarWorkersAI = async (mensajeUsuario) => {
       logRespuestaInvalida({ status: respuestaHttp.status, duracionMs, cfRay, datos })
       logDiagnosticoEstructural({ status: respuestaHttp.status, duracionMs, cfRay, datos })
       logDiagnosticoChoices({ status: respuestaHttp.status, duracionMs, cfRay, datos })
+      logDiagnosticoLongitudTexto({ status: respuestaHttp.status, duracionMs, cfRay, textoRespuesta })
       return { ok: false, tipo: 'respuesta_invalida' }
     }
 
