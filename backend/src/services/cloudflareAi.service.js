@@ -406,12 +406,24 @@ const obtenerCodigoErrorRed = (error) => {
   return esCodigoErrorSeguro(codigo)
 }
 
+const textoRespuestaValido = (valor) =>
+  typeof valor === 'string' && valor.trim().length > 0
+
 const obtenerTextoRespuesta = (datos) => {
   if (!datos || typeof datos !== 'object' || Array.isArray(datos)) return undefined
-  if (datos.success !== true) return undefined
+  if (!Object.prototype.hasOwnProperty.call(datos, 'success') || datos.success !== true) {
+    return undefined
+  }
 
-  const result = datos.result
+  const result = Object.prototype.hasOwnProperty.call(datos, 'result') ? datos.result : undefined
   if (!result || typeof result !== 'object' || Array.isArray(result)) return undefined
+
+  if (Object.prototype.hasOwnProperty.call(result, 'response')) {
+    const respuesta = result.response
+    if (textoRespuestaValido(respuesta)) return respuesta
+  }
+
+  if (!Object.prototype.hasOwnProperty.call(result, 'choices')) return undefined
 
   const choices = result.choices
   if (!Array.isArray(choices) || choices.length === 0) return undefined
@@ -420,8 +432,14 @@ const obtenerTextoRespuesta = (datos) => {
   if (!primerChoice || typeof primerChoice !== 'object' || Array.isArray(primerChoice)) {
     return undefined
   }
+  if (!Object.prototype.hasOwnProperty.call(primerChoice, 'message')) return undefined
 
-  return primerChoice.text
+  const mensaje = primerChoice.message
+  if (!mensaje || typeof mensaje !== 'object' || Array.isArray(mensaje)) return undefined
+  if (!Object.prototype.hasOwnProperty.call(mensaje, 'content')) return undefined
+
+  const contenido = mensaje.content
+  return textoRespuestaValido(contenido) ? contenido : undefined
 }
 
 export const consultarWorkersAI = async (mensajeUsuario) => {
@@ -437,13 +455,10 @@ export const consultarWorkersAI = async (mensajeUsuario) => {
 
   const url = `${CLOUDFLARE_API_BASE}/${encodeURIComponent(accountId)}/ai/run/${modelo}`
 
-  const prompt = [
-    '=== INSTRUCCIONES DEL SISTEMA ===',
-    PROMPT_SISTEMA,
-    '',
-    '=== CONSULTA DEL CLIENTE ===',
-    mensajeUsuario
-  ].join('\n')
+  const messages = [
+    { role: 'system', content: PROMPT_SISTEMA },
+    { role: 'user', content: textoSeguro(mensajeUsuario) }
+  ]
 
   const controlador = new AbortController()
   const temporizador = setTimeout(() => controlador.abort(), TIMEOUT_MS)
@@ -457,7 +472,7 @@ export const consultarWorkersAI = async (mensajeUsuario) => {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        prompt,
+        messages,
         max_tokens: MAX_OUTPUT_TOKENS,
         temperature: 0.2
       }),
